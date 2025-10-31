@@ -1,0 +1,157 @@
+// Prisma Schema pre Cryps Ecommerce
+// Podporuje SQLite (development) a PostgreSQL (production)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// NextAuth modely
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// User model s custom poľami
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  username      String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String    @default("user") // "user" alebo "admin"
+  
+  // Kontaktné údaje
+  phone         String?
+  address       String?
+  city          String?
+  zipCode       String?
+  country       String?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  orders        Order[]
+}
+
+// Product model
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  price       Float
+  description String
+  cooling     String   // "Air" alebo "Water"
+  type        String   // "ASIC" alebo "GPU"
+  category    String   // "Bitcoin", "Ethereum", "Litecoin", atď.
+  images      String   // JSON array stringov
+  featured    Boolean  @default(false)
+  stock       Int      @default(0)
+  
+  // Technické špecifikácie
+  hashrate    String?
+  power       String?
+  algorithm   String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems  OrderItem[]
+}
+
+// Order model
+model Order {
+  id              String      @id @default(cuid())
+  userId          String?
+  status          String      @default("pending") // "pending", "processing", "shipped", "delivered", "cancelled"
+  total           Float
+  paymentMethod   String      // "PayPal" alebo "Revolut"
+  paymentStatus   String      @default("unpaid") // "unpaid", "paid", "refunded"
+  
+  // Kontaktné údaje pre neprihlásených používateľov
+  customerName    String?
+  customerEmail   String?
+  customerPhone   String?
+  shippingAddress String?
+  shippingCity    String?
+  shippingZip     String?
+  shippingCountry String?
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+
+  @@index([userId])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// Blog model
+model Blog {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  content   String
+  type      String   @default("article") // "article", "news", "guide"
+  published Boolean  @default(false)
+  image     String?
+  author    String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
