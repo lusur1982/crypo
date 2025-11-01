@@ -1,0 +1,161 @@
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// User model for authentication
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  username  String?  @unique
+  name      String?
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  orders    Order[]
+  carts     Cart[]
+  
+  @@map("User")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+// Category model
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String    @unique
+  description String?
+  products    Product[]
+  
+  @@map("Category")
+}
+
+// Product model
+model Product {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String    @unique
+  description String?
+  price       Decimal   @db.Decimal(10, 2)
+  cooling     String?
+  type        String?
+  categoryId  Int?
+  images      String?   // JSON array
+  stock       Int       @default(0)
+  featured    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  category    Category? @relation(fields: [categoryId], references: [id])
+  carts       Cart[]
+  orderItems  OrderItem[]
+  
+  @@map("Product")
+}
+
+// Cart model
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, productId])
+  @@map("Cart")
+}
+
+// Order model
+model Order {
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  orderNumber    String       @unique
+  status         OrderStatus  @default(PENDING)
+  totalAmount    Decimal      @db.Decimal(10, 2)
+  shippingAddress String?
+  paymentMethod  String?
+  paymentStatus  String       @default("pending")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  
+  user           User         @relation(fields: [userId], references: [id])
+  orderItems     OrderItem[]
+  
+  @@map("Order")
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// Order Item model
+model OrderItem {
+  id       Int     @id @default(autoincrement())
+  orderId  Int
+  productId Int
+  quantity Int
+  price    Decimal @db.Decimal(10, 2)
+  
+  order    Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product  Product @relation(fields: [productId], references: [id])
+  
+  @@map("OrderItem")
+}
+
+// Blog model
+model Blog {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  content   String?
+  excerpt   String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("Blog")
+}
+
+// FAQ model
+model FAQ {
+  id         Int      @id @default(autoincrement())
+  question   String
+  answer     String
+  category   String?
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@map("FAQ")
+}
+
+// Contact model
+model Contact {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+  
+  @@map("Contact")
+}
